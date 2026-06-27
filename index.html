@@ -22,7 +22,7 @@ header p{color:#64748b;font-size:0.9rem;margin-top:2px}
 .card h2{font-size:1rem;font-weight:600;margin-bottom:14px;color:#334155}
 .form-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
 .form-row input,.form-row select{flex:1;min-width:80px}
-.form-row .curr-select{flex:0 0 auto;min-width:80px;max-width:100px}
+.form-row .curr-select{flex:0 0 auto;min-width:90px;max-width:130px}
 .form-row input[type=date]{flex:0 0 auto;min-width:130px}
 .form-row input[type=file]{flex:0 0 auto;min-width:140px;padding:6px 0;border:none;font-size:.85rem}
 input,select,button{font-size:0.9rem;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;outline:none;font-family:inherit}
@@ -154,11 +154,7 @@ button{cursor:pointer;border:none;font-weight:500;transition:background .15s}
     <h2>Add Expense</h2>
     <div class="form-row">
       <input type="text" id="expense-desc" placeholder="What for?" autocomplete="off">
-      <select id="expense-currency" class="curr-select">
-        <option value="USD">$ USD</option>
-        <option value="MYR">RM MYR</option>
-        <option value="INR">&#x20B9; INR</option>
-      </select>
+      <select id="expense-currency" class="curr-select"></select>
       <input type="number" id="expense-amount" placeholder="Amount" min="0" step="0.01">
     </div>
     <div class="form-row">
@@ -199,11 +195,7 @@ button{cursor:pointer;border:none;font-weight:500;transition:background .15s}
         <input type="text" id="edit-desc" placeholder="What for?" autocomplete="off">
       </div>
       <div class="form-row">
-        <select id="edit-currency" class="curr-select">
-          <option value="USD">$ USD</option>
-          <option value="MYR">RM MYR</option>
-          <option value="INR">&#x20B9; INR</option>
-        </select>
+        <select id="edit-currency" class="curr-select"></select>
         <input type="number" id="edit-amount" placeholder="Amount" min="0" step="0.01">
       </div>
       <div class="form-row">
@@ -242,7 +234,7 @@ button{cursor:pointer;border:none;font-weight:500;transition:background .15s}
         <span>Data auto-saved to browser</span>
         <span id="save-indicator"></span>
       </div>
-      <div class="import-hint">Upload .json or .csv/.txt — amount prefix $ &#x20B9; RM sets currency (default USD).<br>Format: <code>desc, amount, payer, name1, name2, ...</code></div>
+      <div class="import-hint">Upload .json or .csv/.txt — amount prefix ($, &#x20AC;, &#xA3;, &#x20B9;, RM, etc.) sets currency, or use a 3-letter code column (default USD).<br>Format: <code>desc, amount, payer, name1, name2, ...</code></div>
       <textarea class="import-textarea" id="import-textarea" placeholder="Paste CSV data here...&#10;e.g.: Hotel, 200, Jacob, Jacob, GF, Friend1, Friend2&#10;       Taxi, RM 30, Jacob, Jacob, GF, Friend1, Friend2"></textarea>
       <div class="import-actions">
         <button class="btn-primary" id="import-btn">Import Pasted Data</button>
@@ -257,12 +249,61 @@ button{cursor:pointer;border:none;font-weight:500;transition:background .15s}
 const GROUP_COLORS = ['#0e7490','#dc2626','#16a34a','#d97706','#7c3aed','#db2777','#0891b2','#65a30d'];
 const CURRENCIES = [
   { code: 'USD', symbol: '$' },
+  { code: 'EUR', symbol: '\u20AC' },
+  { code: 'GBP', symbol: '\u00A3' },
+  { code: 'JPY', symbol: '\u00A5' },
+  { code: 'CNY', symbol: '\u00A5' },
+  { code: 'AUD', symbol: 'A$' },
+  { code: 'CAD', symbol: 'C$' },
+  { code: 'CHF', symbol: 'CHF ' },
+  { code: 'HKD', symbol: 'HK$' },
+  { code: 'SGD', symbol: 'S$' },
   { code: 'MYR', symbol: 'RM' },
-  { code: 'INR', symbol: '\u20B9' }
+  { code: 'INR', symbol: '\u20B9' },
+  { code: 'THB', symbol: '\u0E3F' },
+  { code: 'IDR', symbol: 'Rp' },
+  { code: 'PHP', symbol: '\u20B1' },
+  { code: 'VND', symbol: '\u20AB' },
+  { code: 'KRW', symbol: '\u20A9' },
+  { code: 'TWD', symbol: 'NT$' },
+  { code: 'NZD', symbol: 'NZ$' },
+  { code: 'MXN', symbol: 'MX$' },
+  { code: 'BRL', symbol: 'R$' },
+  { code: 'AED', symbol: 'AED ' },
+  { code: 'SAR', symbol: 'SAR ' },
+  { code: 'TRY', symbol: '\u20BA' },
+  { code: 'ZAR', symbol: 'R ' },
+  { code: 'SEK', symbol: 'kr' },
+  { code: 'NOK', symbol: 'kr' },
+  { code: 'DKK', symbol: 'kr' },
+  { code: 'PLN', symbol: 'z\u0142' },
+  { code: 'CZK', symbol: 'K\u010D' }
 ];
 const DEFAULT_CURRENCY = 'USD';
 const CURR_SYM = {};
 CURRENCIES.forEach(c => CURR_SYM[c.code] = c.symbol);
+const AMOUNT_PREFIXES = [
+  [/^HK\$/i, 'HKD'],
+  [/^NZ\$/i, 'NZD'],
+  [/^NT\$/i, 'TWD'],
+  [/^MX\$/i, 'MXN'],
+  [/^S\$/i, 'SGD'],
+  [/^A\$/i, 'AUD'],
+  [/^C\$/i, 'CAD'],
+  [/^R\$/i, 'BRL'],
+  [/^RM\s*/i, 'MYR'],
+  [/^Rp\s*/i, 'IDR'],
+  [/^\u20AC/, 'EUR'],
+  [/^\u00A3/, 'GBP'],
+  [/^\u20B9/, 'INR'],
+  [/^\u20A9/, 'KRW'],
+  [/^\u20B1/, 'PHP'],
+  [/^\u20AB/, 'VND'],
+  [/^\u20BA/, 'TRY'],
+  [/^\u0E3F/, 'THB'],
+  [/^\u00A5/, 'JPY'],
+  [/^\$/, 'USD']
+];
 const STORAGE_KEY = 'tripsplit-data';
 
 function saveState() {
@@ -343,7 +384,21 @@ const dismissInstall = $('dismiss-install');
 
 // --- Helpers ---
 function round(n) { return Math.round(n * 100) / 100; }
-function fmt(amount, currency) { const sym = CURR_SYM[currency] || '$'; return sym + amount.toFixed(2); }
+function isCurrencyCode(s) { return /^[A-Z]{3}$/.test((s || '').trim().toUpperCase()); }
+function ensureCurrency(code) {
+  const upper = (code || DEFAULT_CURRENCY).trim().toUpperCase();
+  if (!CURR_SYM[upper]) CURR_SYM[upper] = '';
+  return upper;
+}
+function fmt(amount, currency) {
+  const sym = CURR_SYM[currency];
+  const n = amount.toFixed(2);
+  return sym ? sym + n : currency + ' ' + n;
+}
+function currencyLabel(code) {
+  const c = CURRENCIES.find(x => x.code === code);
+  return c ? (c.symbol ? c.symbol + ' ' + c.code : c.code) : code;
+}
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 function groupColor(gid) { return GROUP_COLORS[gid % GROUP_COLORS.length]; }
 function todayStr() { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -373,9 +428,35 @@ function uniqueGroups() {
 }
 
 function getUsedCurrencies() {
-  const s = new Set();
-  state.expenses.forEach(e => s.add(e.currency));
-  return ['USD','MYR','INR'].filter(c => s.has(c));
+  const used = new Set(state.expenses.map(e => e.currency).filter(Boolean));
+  const ordered = [];
+  CURRENCIES.forEach(c => { if (used.has(c.code)) ordered.push(c.code); });
+  [...used].sort().forEach(c => { if (!ordered.includes(c)) ordered.push(c); });
+  return ordered;
+}
+
+function renderCurrencySelect(sel, value) {
+  const v = value != null ? value : (sel.value || DEFAULT_CURRENCY);
+  const codes = new Set(CURRENCIES.map(c => c.code));
+  getUsedCurrencies().forEach(c => codes.add(c));
+  if (v) codes.add(v);
+  let opts = CURRENCIES.map(c =>
+    `<option value="${c.code}"${c.code === v ? ' selected' : ''}>${esc(currencyLabel(c.code))}</option>`
+  ).join('');
+  [...codes].sort().forEach(code => {
+    if (!CURRENCIES.some(c => c.code === code)) {
+      opts += `<option value="${code}"${code === v ? ' selected' : ''}>${esc(code)}</option>`;
+    }
+  });
+  sel.innerHTML = opts;
+}
+
+function renderCurrencySelects() {
+  renderCurrencySelect(expenseCurrency);
+  if (state.editingId != null) {
+    const e = state.expenses.find(x => x.id === state.editingId);
+    if (e) renderCurrencySelect(editCurrency, e.currency || DEFAULT_CURRENCY);
+  }
 }
 
 function formatDate(dateStr) {
@@ -617,6 +698,7 @@ function render() {
   renderParticipants();
   renderPayerSelects();
   renderSplitCheckboxes();
+  renderCurrencySelects();
   renderBalances();
   renderActivity();
   saveState();
@@ -685,7 +767,6 @@ participantList.addEventListener('change', e => {
 // --- Add expense ---
 function addExpense() {
   const desc = expenseDesc.value.trim();
-  const currency = expenseCurrency.value;
   const amount = parseFloat(expenseAmount.value);
   const date = expenseDate.value || todayStr();
   const payer = expensePayer.value;
@@ -697,7 +778,7 @@ function addExpense() {
   state.expenses.push({
     id: Date.now(),
     desc,
-    currency,
+    currency: ensureCurrency(expenseCurrency.value),
     amount: round(amount),
     date,
     paidBy: payer,
@@ -721,7 +802,7 @@ function openEditModal(id) {
   if (!e) return;
   state.editingId = id;
   editDesc.value = e.desc;
-  editCurrency.value = e.currency || DEFAULT_CURRENCY;
+  renderCurrencySelect(editCurrency, e.currency || DEFAULT_CURRENCY);
   editAmount.value = e.amount;
   editDate.value = e.date || '';
   renderSelect(editPayer, state.participants, e.paidBy);
@@ -775,7 +856,7 @@ editSaveBtn.addEventListener('click', function() {
   if (!payer || !state.participants.includes(payer)) return alert('Select who paid');
   if (cbs.length < 2) return alert('Select at least 2 people to split');
   e.desc = desc;
-  e.currency = currency;
+  e.currency = ensureCurrency(currency);
   e.amount = round(amount);
   e.date = date;
   e.paidBy = payer;
@@ -875,11 +956,11 @@ function parseCSVLine(line) {
 
 function parseAmount(str) {
   let s = str.trim(), currency = DEFAULT_CURRENCY;
-  if (/^\$/.test(s)) { currency = 'USD'; s = s.slice(1); }
-  else if (/^₹/.test(s)) { currency = 'INR'; s = s.slice(1); }
-  else if (/^RM\s*/i.test(s)) { currency = 'MYR'; s = s.replace(/^RM\s*/i, ''); }
+  for (const [re, code] of AMOUNT_PREFIXES) {
+    if (re.test(s)) { currency = code; s = s.replace(re, ''); break; }
+  }
   s = s.replace(/[, ]/g, '');
-  return { amount: parseFloat(s), currency };
+  return { amount: parseFloat(s), currency: ensureCurrency(currency) };
 }
 
 function parseCSVImport(text) {
@@ -897,17 +978,17 @@ function parseCSVImport(text) {
     if (cols.length < 4) continue;
     let desc = cols[0].trim(), code = (cols[2]||'').trim().toUpperCase();
     let currency, amount, payer, date = '', splitAmong;
-    const isExport = cols.length >= 6 && CURRENCIES.some(c => c.code === code);
+    const isExport = cols.length >= 6 && isCurrencyCode(code);
 
     if (isExport) {
       const parsed = parseAmount(cols[1]);
-      currency = code; amount = parsed.amount;
+      currency = ensureCurrency(code); amount = parsed.amount;
       date = cols[3].trim();
       payer = cols[4].trim();
       splitAmong = cols.slice(5).map(p => p.trim()).filter(p => p);
-    } else if (cols.length >= 5 && CURRENCIES.some(c => c.code === code)) {
+    } else if (cols.length >= 5 && isCurrencyCode(code)) {
       const parsed = parseAmount(cols[1]);
-      currency = code; amount = parsed.amount;
+      currency = ensureCurrency(code); amount = parsed.amount;
       payer = cols[3].trim();
       splitAmong = cols.slice(4).map(p => p.trim()).filter(p => p);
     } else {
@@ -921,7 +1002,7 @@ function parseCSVImport(text) {
       splitAmong = splitAmong[0].split(';').map(p => p.trim()).filter(p => p);
     if (!desc || !amount || amount <= 0 || !payer || splitAmong.length < 2) continue;
     [payer, ...splitAmong].forEach(p => { if (!seen[p]) { seen[p] = true; parts.push(p); groups[p] = nextId++; } });
-    parts.push({ id: Date.now() + Math.random(), desc, currency, amount: round(amount), date, paidBy: payer, splitAmong, receipt: null });
+    parts.push({ id: Date.now() + Math.random(), desc, currency: ensureCurrency(currency), amount: round(amount), date, paidBy: payer, splitAmong, receipt: null });
   }
   return {
     participants: [...new Set(parts.filter(p => typeof p === 'string'))],
@@ -949,7 +1030,7 @@ function parseJSONImport(text) {
   const expenses = (data.expenses || []).map(e => ({
     id: e.id || Date.now() + Math.random(),
     desc: e.desc || e.description || '',
-    currency: e.currency || DEFAULT_CURRENCY,
+    currency: ensureCurrency(e.currency || DEFAULT_CURRENCY),
     amount: round(e.amount),
     date: e.date || '',
     paidBy: e.paidBy || e.paid_by || '',
