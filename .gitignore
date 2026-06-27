@@ -1,0 +1,10 @@
+# Personal trip data exports
+tripsplit-export.csv
+tripsplit-export.json
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
